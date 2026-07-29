@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kids' QR Payment Simulator</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- jsQR Library for QR decoding from camera feed -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <!-- qrcode library for generating the Kid's Card QR code -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="app-layout-wrapper">
+        <header class="app-header">
+            <div class="logo-container">
+                <span class="logo-icon">💸</span>
+                <h1>PiggyPay <span class="logo-sub">QR Simulator</span></h1>
+            </div>
+            <div class="status-indicator">
+                <span class="pulse-dot"></span>
+                <span>Bank Server Online</span>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <!-- Left Column: Kid's Physical Card View -->
+            <section class="panel-card kid-panel" id="kid-card-section">
+                <div class="panel-header">
+                    <h2>Kid's Physical Card</h2>
+                    <span class="badge badge-primary">No Phone Needed</span>
+                </div>
+                <div class="panel-body flex-center">
+                    <!-- Holographic Card Mockup -->
+                    <div class="physical-card" id="physical-card">
+                        <div class="card-glow"></div>
+                        <div class="card-top">
+                            <div class="card-chip-contactless">
+                                <div class="card-chip"></div>
+                                <div class="card-contactless">
+                                    <svg viewBox="0 0 24 24" width="24" height="24">
+                                        <path fill="currentColor" d="M11.5 20c-1.2 0-2.4-.5-3.2-1.3-.8-.8-1.3-2-1.3-3.2s.5-2.4 1.3-3.2c1.6-1.6 4.8-1.6 6.4 0 .8.8 1.3 2 1.3 3.2s-.5 2.4-1.3 3.2c-.8.8-2 1.3-3.2 1.3zm0-9.2c-.8 0-1.6.3-2.1.9-.6.6-.9 1.4-.9 2.1s.3 1.6.9 2.1c1.2 1.2 3.1 1.2 4.3 0 .6-.6.9-1.4.9-2.1s-.3-1.6-.9-2.1c-.6-.6-1.4-.9-2.1-.9zM11.5 24c-2.3 0-4.5-.9-6.1-2.5-1.6-1.6-2.5-3.8-2.5-6.1s.9-4.5 2.5-6.1S10.2 6.8 12.5 6.8s4.5.9 6.1 2.5c3.4 3.4 3.4 8.8 0 12.2-1.6 1.6-3.8 2.5-6.1 2.5zm0-15.7c-1.9 0-3.7.7-5 2.1-1.3 1.3-2.1 3.1-2.1 5s.7 3.7 2.1 5 3.7 2.1 5 2.1 3.7-.7 5-2.1c2.7-2.8 2.7-7.2 0-10-1.3-1.4-3.1-2.1-5-2.1z"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="card-brand">PiggyPay</div>
+                        </div>
+                        
+                        <div class="card-qr-area">
+                            <canvas id="card-qr-canvas"></canvas>
+                        </div>
+                        
+                        <div class="card-bottom">
+                            <div class="card-holder">
+                                <span class="label">CARD HOLDER</span>
+                                <span class="value" id="card-holder-name">Alex</span>
+                            </div>
+                            <div class="card-expiry">
+                                <span class="label">EXPIRES</span>
+                                <span class="value">08/30</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-instructions">
+                        <p>This physical card belongs to the child. Show this QR code to the merchant to make payments instantly from your allowance.</p>
+                        <button class="btn btn-secondary btn-full" id="simulate-scan-trigger">
+                            ⚡ Quick-Tap / Scan Card
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Center Column: Merchant POS App Container -->
+            <section class="panel-card merchant-panel" id="merchant-section">
+                <div class="panel-header">
+                    <h2>Merchant Terminal</h2>
+                    <div class="merchant-name-tag">Star Bakery</div>
+                </div>
+                <div class="panel-body">
+                    <!-- POS Screen Shell -->
+                    <div class="pos-device">
+                        <!-- IDLE / Keypad State -->
+                        <div class="pos-screen active" id="pos-screen-keypad">
+                            <div class="pos-display">
+                                <div class="pos-display-label">CHARGE AMOUNT</div>
+                                <div class="pos-display-value">₹<span id="pos-charge-amount">0.00</span></div>
+                            </div>
+                            
+                            <div class="pos-keypad">
+                                <button class="keypad-btn" data-key="1">1</button>
+                                <button class="keypad-btn" data-key="2">2</button>
+                                <button class="keypad-btn" data-key="3">3</button>
+                                <button class="keypad-btn" data-key="4">4</button>
+                                <button class="keypad-btn" data-key="5">5</button>
+                                <button class="keypad-btn" data-key="6">6</button>
+                                <button class="keypad-btn" data-key="7">7</button>
+                                <button class="keypad-btn" data-key="8">8</button>
+                                <button class="keypad-btn" data-key="9">9</button>
+                                <button class="keypad-btn" data-key="clear">C</button>
+                                <button class="keypad-btn" data-key="0">0</button>
+                                <button class="keypad-btn" data-key="dot">.</button>
+                            </div>
+                            
+                            <button class="btn btn-primary btn-full btn-large margin-top" id="btn-merchant-charge">
+                                Charge Customer
+                            </button>
+                        </div>
+
+                        <!-- SCANNING State -->
+                        <div class="pos-screen" id="pos-screen-scanning">
+                            <div class="scanner-container">
+                                <div class="scanner-header">
+                                    <h3>Scan Kid's QR Card</h3>
+                                    <p>Hold card up to the camera</p>
+                                </div>
+                                <div class="video-preview-wrapper">
+                                    <video id="scanner-video" playsinline></video>
+                                    <canvas id="scanner-canvas" style="display: none;"></canvas>
+                                    <div class="scanner-laser"></div>
+                                    <div class="scanner-overlay-corners">
+                                        <div class="corner top-left"></div>
+                                        <div class="corner top-right"></div>
+                                        <div class="corner bottom-left"></div>
+                                        <div class="corner bottom-right"></div>
+                                    </div>
+                                    <div class="scanner-camera-denied" id="camera-denied-message" style="display: none;">
+                                        <span>📷 Webcam feed unavailable or denied</span>
+                                        <button class="btn btn-secondary btn-sm" id="btn-retry-camera">Retry Webcam</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="scanner-actions">
+                                    <button class="btn btn-accent btn-full" id="btn-scan-sim">
+                                        ⚡ Use Simulated Card scan
+                                    </button>
+                                    <button class="btn btn-secondary btn-full margin-top-sm" id="btn-scan-cancel">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VERIFYING State (Slide-up sheet embedded here) -->
+                        <div class="pos-screen" id="pos-screen-verifying">
+                            <!-- Bottom Sheet Shell -->
+                            <div class="auth-sheet">
+                                <div class="auth-sheet-handle"></div>
+                                <div class="auth-sheet-header">
+                                    <div class="auth-title">Child Authorization Required</div>
+                                    <div class="auth-amount">Paying <span class="auth-val" id="auth-display-amount">₹0.00</span></div>
+                                    <div class="auth-kid-info">Account: <strong id="auth-display-kid">Alex</strong></div>
+                                </div>
+                                
+                                <div class="auth-methods-container">
+                                    <!-- PIN Method Screen -->
+                                    <div class="auth-method-section" id="auth-method-pin">
+                                        <div class="auth-section-label">Enter 4-Digit Security PIN</div>
+                                        <div class="pin-indicator-dots">
+                                            <span class="pin-dot"></span>
+                                            <span class="pin-dot"></span>
+                                            <span class="pin-dot"></span>
+                                            <span class="pin-dot"></span>
+                                        </div>
+                                        <div class="auth-pin-error" id="auth-pin-error-msg">Incorrect PIN. Please try again.</div>
+                                        
+                                        <div class="pin-grid">
+                                            <button class="pin-btn" data-pin="1">1</button>
+                                            <button class="pin-btn" data-pin="2">2</button>
+                                            <button class="pin-btn" data-pin="3">3</button>
+                                            <button class="pin-btn" data-pin="4">4</button>
+                                            <button class="pin-btn" data-pin="5">5</button>
+                                            <button class="pin-btn" data-pin="6">6</button>
+                                            <button class="pin-btn" data-pin="7">7</button>
+                                            <button class="pin-btn" data-pin="8">8</button>
+                                            <button class="pin-btn" data-pin="9">9</button>
+                                            <button class="pin-btn text-sm" data-pin="clear">Clear</button>
+                                            <button class="pin-btn" data-pin="0">0</button>
+                                            <button class="pin-btn text-sm" data-pin="backspace">⌫</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Divider if both are enabled -->
+                                    <div class="auth-divider" id="auth-biometric-divider">
+                                        <span>OR</span>
+                                    </div>
+
+                                    <!-- Biometric Method Screen -->
+                                    <div class="auth-method-section" id="auth-method-biometric">
+                                        <div class="auth-section-label">Approve with Fingerprint Touch</div>
+                                        <div class="fingerprint-container">
+                                            <div class="fingerprint-sensor" id="fingerprint-sensor-button">
+                                                <svg viewBox="0 0 24 24" class="fingerprint-icon">
+                                                    <path fill="currentColor" d="M12 1c-3.1 0-6 2-6 6.1s.6 3.9 1 5.9c.2 1 .3 2.1.2 3.1-.1 1-.3 1.9-.5 2.9-.2.8.3 1.7 1.1 1.9.8.2 1.7-.3 1.9-1.1.2-1.1.5-2.2.6-3.3.1-1.3.1-2.5-.2-3.8-.4-1.9-1-3.6-1-5.6C9.1 8 10.5 4 12 4s2.9 4 2.9 4.1c0 2-1 3.5-1.4 5.4-.3 1.3-.3 2.5-.2 3.8.1 1.1.4 2.2.6 3.3.2.8 1.1 1.3 1.9 1.1.8-.2 1.3-1.1 1.1-1.9-.2-1-.4-1.9-.5-2.9-.1-1 0-2.1.2-3.1.4-2 1-1.8 1-5.9C18 3 15.1 1 12 1zm0 5c-.6 0-1 .4-1 1s.4 1 1 1 1-.4 1-1-.4-1-1-1zm-4 4.5c0-.6-.4-1-1-1s-1 .4-1 1 .4 1 1 1 1-.4 1-1zm8 0c0-.6-.4-1-1-1s-1 .4-1 1 .4 1 1 1 1-.4 1-1zm-6.2 6c0-.6-.4-1-1-1s-1 .4-1 1 .4 1 1 1 1-.4 1-1zm4.4 0c0-.6-.4-1-1-1s-1 .4-1 1 .4 1 1 1 1-.4 1-1z"/>
+                                                </svg>
+                                                <div class="fingerprint-ring"></div>
+                                                <div class="fingerprint-scan-progress" id="biometric-progress-bar"></div>
+                                            </div>
+                                            <div class="fingerprint-instruction">Touch & Hold sensor for 1.5s</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="auth-sheet-actions">
+                                    <button class="btn btn-secondary btn-full" id="btn-auth-cancel">Cancel Transaction</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PROCESSING State -->
+                        <div class="pos-screen" id="pos-screen-processing">
+                            <div class="processing-container flex-center">
+                                <div class="processing-loader">
+                                    <div class="loader-circle"></div>
+                                    <div class="loader-icon">🔒</div>
+                                </div>
+                                <h3>Processing Transaction</h3>
+                                <p>Checking credentials & balance...</p>
+                            </div>
+                        </div>
+
+                        <!-- RESULT State (Digital Receipt) -->
+                        <div class="pos-screen" id="pos-screen-receipt">
+                            <div class="receipt-container">
+                                <div class="receipt-paper" id="receipt-paper">
+                                    <div class="receipt-header">
+                                        <div class="receipt-success-icon" id="receipt-status-icon">✓</div>
+                                        <h3 id="receipt-status-title">Payment Approved</h3>
+                                        <p id="receipt-date">June 17, 2026 - 22:34</p>
+                                    </div>
+                                    
+                                    <div class="receipt-divider"></div>
+                                    
+                                    <div class="receipt-details">
+                                        <div class="receipt-row">
+                                            <span class="r-label">Merchant</span>
+                                            <span class="r-value">Star Bakery</span>
+                                        </div>
+                                        <div class="receipt-row">
+                                            <span class="r-label">Customer</span>
+                                            <span class="r-value" id="receipt-kid-name">Alex</span>
+                                        </div>
+                                        <div class="receipt-row">
+                                            <span class="r-label">Auth Method</span>
+                                            <span class="r-value" id="receipt-auth-method">PIN code</span>
+                                        </div>
+                                        <div class="receipt-row">
+                                            <span class="r-label">Reference ID</span>
+                                            <span class="r-value text-mono" id="receipt-ref-id">TXN-98432-88</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="receipt-divider"></div>
+                                    
+                                    <div class="receipt-amount-section">
+                                        <div class="receipt-row total-row">
+                                            <span class="r-label">TOTAL PAID</span>
+                                            <span class="r-value" id="receipt-amount">₹0.00</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="receipt-ledger-status" id="receipt-ledger-message">
+                                        Remaining Allowance Balance: ₹15.00
+                                    </div>
+
+                                    <div class="receipt-barcode">
+                                        ||||||| | ||||| | |||| ||
+                                    </div>
+                                </div>
+                                
+                                <button class="btn btn-primary btn-full margin-top" id="btn-receipt-dismiss">
+                                    Done & Reset POS
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Parent App Container -->
+            <section class="panel-card parent-panel" id="parent-section">
+                <div class="panel-header">
+                    <h2>Parent Control Dashboard</h2>
+                    <span class="badge badge-success">Live Management</span>
+                </div>
+                <div class="panel-body">
+                    <!-- Alex's Status Card -->
+                    <div class="parent-card profile-card">
+                        <div class="profile-header">
+                            <div class="profile-avatar-container">
+                                <div class="profile-avatar" id="parent-avatar-display">👧</div>
+                                <label for="avatar-file-input" class="avatar-edit-overlay">
+                                    <span>Upload</span>
+                                </label>
+                                <input type="file" id="avatar-file-input" accept="image/*" style="display: none;">
+                            </div>
+                            <div class="profile-meta">
+                                <h3>Alex</h3>
+                                <p class="status-active">Active • Allowance Account</p>
+                            </div>
+                        </div>
+                        
+                        <div class="parent-stats-grid">
+                            <div class="stat-box">
+                                <span class="stat-label">Available Balance</span>
+                                <span class="stat-val text-primary" id="parent-balance-display">₹500.00</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-label">Daily Spend Limit</span>
+                                <span class="stat-val text-accent" id="parent-limit-display">₹200.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Top-up section -->
+                        <div class="topup-container">
+                            <label for="topup-amount" class="control-label">Quick Wallet Top Up</label>
+                            <div class="topup-row">
+                                <button class="btn btn-secondary btn-sm btn-quick-topup" data-amt="100">+₹100</button>
+                                <button class="btn btn-secondary btn-sm btn-quick-topup" data-amt="200">+₹200</button>
+                                <button class="btn btn-secondary btn-sm btn-quick-topup" data-amt="500">+₹500</button>
+                                <div class="topup-input-wrapper">
+                                    <span class="currency-symbol">₹</span>
+                                    <input type="number" id="topup-amount" placeholder="0.00" min="0" step="10">
+                                </div>
+                                <button class="btn btn-primary btn-sm" id="btn-parent-topup">Top Up</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Safety & Limit Settings Card -->
+                    <div class="parent-card settings-card">
+                        <h3>
+                            <svg viewBox="0 0 24 24" width="18" height="18" class="silver-lock-svg" style="vertical-align: middle; margin-right: 6px; fill: currentColor; color: #cbd5e1; filter: drop-shadow(0 0 4px rgba(255,255,255,0.15));">
+                                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/>
+                            </svg>Safety & Limit Settings
+                        </h3>
+                        
+                        <!-- Daily Limit Slider -->
+                        <div class="control-group">
+                            <div class="control-header">
+                                <label for="limit-slider" class="control-label">Daily Spending Limit</label>
+                                <span class="control-value" id="limit-slider-value">₹200.00</span>
+                            </div>
+                            <div class="slider-control-row">
+                                <button class="btn-slider-adjust" id="btn-limit-decrease" title="Decrease Limit">−</button>
+                                <input type="range" id="limit-slider" min="0" max="1000" step="10" value="200" class="custom-slider">
+                                <button class="btn-slider-adjust" id="btn-limit-increase" title="Increase Limit">+</button>
+                            </div>
+                            <div class="slider-labels">
+                                <span>₹0</span>
+                                <span>₹500</span>
+                                <span>₹1000</span>
+                            </div>
+                            <div class="slider-progress-info">
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill" id="spend-progress-bar" style="width: 0%;"></div>
+                                </div>
+                                <div class="progress-text" id="spend-progress-text">Spent today: ₹0.00 / ₹200.00 (Remaining: ₹200.00)</div>
+                            </div>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <!-- 4-digit PIN setup -->
+                        <div class="control-group pin-edit-group">
+                            <div class="control-header">
+                                <label for="parent-pin-input" class="control-label">Card Security PIN</label>
+                            </div>
+                            <div class="pin-input-row">
+                                <div class="pin-field-wrapper">
+                                    <input type="password" id="parent-pin-input" value="4321" maxlength="4" readonly>
+                                    <button class="btn-text-toggle" id="btn-toggle-pin-visibility">
+                                        View
+                                    </button>
+                                </div>
+                                <button class="btn btn-secondary" id="btn-edit-pin">Edit</button>
+                                <button class="btn btn-success" id="btn-save-pin" style="display: none;">Save</button>
+                            </div>
+                            <small class="help-text">Used by child to authorize charges directly on the merchant's screen.</small>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <!-- Biometric Switch -->
+                        <div class="control-group toggle-group">
+                            <div class="toggle-info">
+                                <label class="control-label font-medium">Fingerprint Authorization</label>
+                                <span class="help-text">Allow kid to touch the screen to confirm instead of entering PIN</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-biometrics" checked>
+                                <span class="slider-switch round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Live Audit Feed -->
+                    <div class="parent-card history-card">
+                        <div class="history-header">
+                            <h3>📜 Live Activity Log</h3>
+                            <button class="btn-text-only" id="btn-clear-history">Clear</button>
+                        </div>
+                        <div class="history-list" id="transaction-history-list">
+                            <!-- Populated dynamically -->
+                            <div class="history-empty" id="history-empty-placeholder">No transactions recorded yet.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Script File -->
+    <script src="app.js"></script>
+</body>
+</html>
